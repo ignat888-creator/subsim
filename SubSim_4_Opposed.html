@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SubSim Pro • №4 Оппозитный (Dual Opposed)</title>
+<style>
+  :root {
+    --bg: #121316;
+    --card: #1c1e24;
+    --accent: #00d2ff;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #2d3139;
+    --spl: #00d2ff;
+    --gd: #f59e0b;
+    --imp: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 12px; max-width: 960px; margin: 0 auto; font-size: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; }
+  h1 { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; }
+  .btn { background: #262932; color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.15s; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: rgba(0, 210, 255, 0.15); border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--accent); color: #000; border: none; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .grid-ts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11px; color: var(--muted); }
+  .field input, .field select { background: #121316; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 13px; width: 100%; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .summary-box { background: #121316; border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+  .stat { display: flex; flex-direction: column; }
+  .stat span:first-child { font-size: 11px; color: var(--muted); }
+  .stat span:last-child { font-size: 14px; font-weight: 600; color: var(--text); }
+  .chart-wrap { width: 100%; background: #121316; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+  canvas { width: 100%; height: 300px; display: block; touch-action: none; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  .slider-item { background: #121316; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .slider-head span:last-child { color: var(--accent); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .legend { display: flex; gap: 14px; font-size: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .hidden { display: none !important; }
+  #tooltip { font-size: 12px; color: var(--accent); min-height: 18px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .badge-vib { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SubSim Pro • №4 Оппозитный</h1>
+  <label class="btn">
+    🔄 Обновить
+    <input type="file" id="reloadFile" accept="*/*" style="display:none">
+  </label>
+</header>
+
+<div class="card">
+  <div class="card-title">
+    <span>1. Параметры динамика (T-S)</span>
+    <div class="row-flex" style="margin:0">
+      <select id="presetSelect" style="background:#121316;color:#e2e8f0;border:1px solid #2d3139;padding:5px 8px;border-radius:6px;font-size:12px;max-width:160px;"></select>
+      <button class="btn" id="savePresetBtn">💾</button>
+      <button class="btn" id="delPresetBtn">🗑️</button>
+      <button class="btn" id="copyJsonBtn">📋 Копировать</button>
+      <button class="btn" id="pasteJsonBtn">📥 Вставить</button>
+    </div>
+  </div>
+
+  <div class="grid-ts">
+    <div class="field"><label>Fs (Гц)</label><input type="number" id="Fs" step="0.1" value="32"></div>
+    <div class="field"><label>Qts</label><input type="number" id="Qts" step="0.01" value="0.42"></div>
+    <div class="field"><label>Vas (л)</label><input type="number" id="Vas" step="0.1" value="45"></div>
+    <div class="field"><label>Qes</label><input type="number" id="Qes" step="0.01" value="0.46"></div>
+    <div class="field"><label>Qms</label><input type="number" id="Qms" step="0.1" value="4.8"></div>
+    <div class="field"><label>Sd (см²)</label><input type="number" id="Sd" step="1" value="510"></div>
+    <div class="field"><label>Xmax (мм)</label><input type="number" id="Xmax" step="0.5" value="14"></div>
+    <div class="field"><label>Re (Ом)</label><input type="number" id="Re" step="0.1" value="3.2"></div>
+    <div class="field"><label>Pe (Вт)</label><input type="number" id="Pe" step="10" value="600"></div>
+    <div class="field"><label>Le (мГн)</label><input type="number" id="Le" step="0.05" value="1.8"></div>
+    <div class="field"><label>Bl (Тл·м)</label><input type="number" id="Bl" step="0.1" value="15.5"></div>
+    <div class="field"><label>Mms (г)</label><input type="number" id="Mms" step="1" value="180"></div>
+  </div>
+
+  <div class="row-flex" style="margin-bottom:0">
+    <div class="field" style="min-width:165px">
+      <label>Количество динамиков</label>
+      <select id="drvCount">
+        <option value="2" selected>2 шт. (1 пара оппозит)</option>
+        <option value="4">4 шт. (2 пары оппозит)</option>
+      </select>
+    </div>
+    <div class="field" style="min-width:185px">
+      <label>Коммутация катушек</label>
+      <select id="wiring">
+        <option value="parallel">Параллельно</option>
+        <option value="series">Последовательно</option>
+        <option value="series_parallel">Посл.-Параллельно (4 шт.)</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <div>
+      <span>2. Оформление Оппозитного корпуса</span>
+      <span class="badge-vib" style="margin-left:6px">Виброкомпенсация ~98%</span>
+    </div>
+    <button class="btn btn-primary" id="autoTuneBtn">✨ Автонастройка</button>
+  </div>
+
+  <div class="row-flex">
+    <button class="btn active" data-mode="sealed">Оппозит + ЗЯ</button>
+    <button class="btn" data-mode="ported">Оппозит + ФИ</button>
+    <button class="btn" data-mode="pr">Оппозит + ПР</button>
+  </div>
+
+  <div id="portedOptions" class="row-flex hidden">
+    <div class="field" style="min-width:140px">
+      <label>Тип порта ФИ</label>
+      <select id="portType">
+        <option value="slot">Щелевой порт</option>
+        <option value="round">Круглая труба</option>
+      </select>
+    </div>
+    <div class="field" id="slotWField" style="width:95px"><label>Ширина (мм)</label><input type="number" id="portW" value="320"></div>
+    <div class="field" id="slotHField" style="width:95px"><label>Высота (мм)</label><input type="number" id="portH" value="45"></div>
+    <div class="field hidden" id="roundDField" style="width:105px"><label>Диаметр (мм)</label><input type="number" id="portD" value="160"></div>
+    <div class="field" style="width:85px"><label>Кол-во</label><input type="number" id="portN" value="1" min="1" max="4"></div>
+  </div>
+
+  <div id="prOptions" class="row-flex hidden">
+    <div class="field" style="width:115px"><label>Sd 1 ПР (см²)</label><input type="number" id="prSd" value="510"></div>
+    <div class="field" style="width:115px"><label>Mms 1 ПР (г)</label><input type="number" id="prMms" value="320"></div>
+    <div class="field" style="width:105px"><label>Vas 1 ПР (л)</label><input type="number" id="prVas" value="45"></div>
+    <div class="field" style="width:90px"><label>Qms ПР</label><input type="number" id="prQms" value="6.0" step="0.5"></div>
+    <div class="field" style="width:95px"><label>Кол-во ПР</label><input type="number" id="prN" value="2" min="1" max="4"></div>
+  </div>
+
+  <div class="summary-box">
+    <div class="stat"><span>Суммарный Vas / Sd</span><span id="sumVasSd">—</span></div>
+    <div class="stat"><span>Итоговый Re / Pe</span><span id="sumRePe">—</span></div>
+    <div class="stat"><span>Настройка / Порт</span><span id="sumTune">—</span></div>
+    <div class="stat"><span>Срез по -3 дБ (F3)</span><span id="sumF3">—</span></div>
+    <div class="stat"><span>Макс. давление / Ход</span><span id="sumMax">—</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <div class="row-flex" style="margin:0">
+      <button class="btn active" data-env="2pi">Улица 2π</button>
+      <button class="btn" data-env="car">Авто 65 Гц</button>
+      <button class="btn" data-env="room">Комната 18 м²</button>
+    </div>
+    <button class="btn" id="compareBtn">👻 Сравнить</button>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><span class="dot" style="background:var(--spl)"></span>АЧХ (дБ, слева)</div>
+    <div class="leg-item"><span class="dot" style="background:var(--gd)"></span>ГВЗ (мс, справа)</div>
+    <div class="leg-item"><span class="dot" style="background:var(--imp)"></span>Импеданс (Ом, справа)</div>
+    <div class="leg-item hidden" id="ghostLegend"><span class="dot" style="background:#64748b"></span>Сравнение</div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chartCanvas" width="760" height="300"></canvas>
+  </div>
+  <div id="tooltip">Коснитесь графика для просмотра значений (10–300 Гц)</div>
+
+  <div class="sliders">
+    <div class="slider-item">
+      <div class="slider-head"><span>Чистый объём корпуса (Vb)</span><span id="vbVal">80 л</span></div>
+      <input type="range" id="vbSlider" min="10" max="400" step="1" value="80">
+    </div>
+    <div class="slider-item" id="fbSliderWrap">
+      <div class="slider-head"><span>Частота настройки (Fb)</span><span id="fbVal">33 Гц</span></div>
+      <input type="range" id="fbSlider" min="15" max="90" step="1" value="33">
+    </div>
+    <div class="slider-item">
+      <div class="slider-head"><span>Подаваемая мощность</span><span id="pwrVal">1000 Вт</span></div>
+      <input type="range" id="pwrSlider" min="10" max="6000" step="10" value="1000">
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  var defaultPresets = {
+    "Универсальный 12 (45л / 32Гц)": { Fs:32, Qts:0.42, Vas:45, Qes:0.46, Qms:4.8, Sd:510, Xmax:14, Re:3.2, Pe:600, Le:1.8, Bl:15.5, Mms:180 },
+    "SQL / Давление 12 (35л / 35Гц)": { Fs:35, Qts:0.38, Vas:35, Qes:0.41, Qms:5.2, Sd:520, Xmax:18, Re:1.8, Pe:1200, Le:2.2, Bl:18.0, Mms:240 },
+    "Компакт 10 (24л / 34Гц)": { Fs:34, Qts:0.45, Vas:24, Qes:0.50, Qms:4.5, Sd:340, Xmax:12, Re:3.4, Pe:400, Le:1.4, Bl:12.8, Mms:130 }
+  };
+
+  var presets = defaultPresets;
+  try {
+    var saved = localStorage.getItem('subsim_presets');
+    if (saved) presets = JSON.parse(saved);
+  } catch (e) {}
+
+  var mode = 'sealed';
+  var env = '2pi';
+  var ghostCurve = null;
+  var lastData = [];
+  var hoverIdx = -1;
+
+  var tsKeys = ['Fs','Qts','Vas','Qes','Qms','Sd','Xmax','Re','Pe','Le','Bl','Mms'];
+  function $(id) { return document.getElementById(id); }
+
+  function initPresets() {
+    var sel = $('presetSelect');
+    sel.innerHTML = '';
+    for (var k in presets) {
+      if (Object.prototype.hasOwnProperty.call(presets, k)) {
+        var opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = k;
+        sel.appendChild(opt);
+      }
+    }
+  }
+
+  function loadPreset(name) {
+    var p = presets[name];
+    if (!p) return;
+    for (var i = 0; i < tsKeys.length; i++) {
+      var k = tsKeys[i];
+      if (p[k] !== undefined) $(k).value = p[k];
+    }
+    update();
+  }
+
+  $('presetSelect').addEventListener('change', function(e) { loadPreset(e.target.value); });
+
+  $('savePresetBtn').addEventListener('click', function() {
+    var name = prompt('Название динамика для базы:', 'Мой сабвуфер');
+    if (!name) return;
+    var obj = {};
+    for (var i = 0; i < tsKeys.length; i++) obj[tsKeys[i]] = parseFloat($(tsKeys[i]).value) || 0;
+    presets[name] = obj;
+    try { localStorage.setItem('subsim_presets', JSON.stringify(presets)); } catch(e) {}
+    initPresets();
+    $('presetSelect').value = name;
+  });
+
+  $('delPresetBtn').addEventListener('click', function() {
+    var name = $('presetSelect').value;
+    if (Object.keys(presets).length <= 1) return alert('Нельзя удалить последний пресет');
+    delete presets[name];
+    try { localStorage.setItem('subsim_presets', JSON.stringify(presets)); } catch(e) {}
+    initPresets();
+    loadPreset($('presetSelect').value);
+  });
+
+  $('copyJsonBtn').addEventListener('click', function() {
+    var obj = {};
+    for (var i = 0; i < tsKeys.length; i++) obj[tsKeys[i]] = parseFloat($(tsKeys[i]).value) || 0;
+    var str = JSON.stringify(obj);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).then(function() { alert('Скопировано'); }).catch(function() { prompt('Скопируйте JSON:', str); });
+    } else {
+      prompt('Скопируйте JSON:', str);
+    }
+  });
+
+  $('pasteJsonBtn').addEventListener('click', function() {
+    var applyJson = function(txt) {
+      try {
+        var obj = JSON.parse(txt);
+        for (var i = 0; i < tsKeys.length; i++) {
+          var k = tsKeys[i];
+          if (obj[k] !== undefined) $(k).value = obj[k];
+        }
+        update();
+      } catch (e) { alert('Неверный формат JSON'); }
+    };
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(applyJson).catch(function() {
+        var txt = prompt('Вставьте JSON:');
+        if (txt) applyJson(txt);
+      });
+    } else {
+      var txt = prompt('Вставьте JSON:');
+      if (txt) applyJson(txt);
+    }
+  });
+
+  $('reloadFile').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      document.open();
+      document.write(ev.target.result);
+      document.close();
+    };
+    reader.readAsText(file);
+  });
+
+  var modeBtns = document.querySelectorAll('[data-mode]');
+  for (var i = 0; i < modeBtns.length; i++) {
+    modeBtns[i].addEventListener('click', function() {
+      for (var j = 0; j < modeBtns.length; j++) modeBtns[j].classList.remove('active');
+      this.classList.add('active');
+      mode = this.getAttribute('data-mode');
+      $('portedOptions').classList.toggle('hidden', mode !== 'ported');
+      $('prOptions').classList.toggle('hidden', mode !== 'pr');
+      $('fbSliderWrap').classList.toggle('hidden', mode === 'sealed');
+      update();
+    });
+  }
+
+  var envBtns = document.querySelectorAll('[data-env]');
+  for (var i = 0; i < envBtns.length; i++) {
+    envBtns[i].addEventListener('click', function() {
+      for (var j = 0; j < envBtns.length; j++) envBtns[j].classList.remove('active');
+      this.classList.add('active');
+      env = this.getAttribute('data-env');
+      update();
+    });
+  }
+
+  $('portType').addEventListener('change', function(e) {
+    var isSlot = e.target.value === 'slot';
+    $('slotWField').classList.toggle('hidden', !isSlot);
+    $('slotHField').classList.toggle('hidden', !isSlot);
+    $('roundDField').classList.toggle('hidden', isSlot);
+    update();
+  });
+
+  $('compareBtn').addEventListener('click', function() {
+    if (ghostCurve) {
+      ghostCurve = null;
+      $('compareBtn').classList.remove('active');
+      $('ghostLegend').classList.add('hidden');
+    } else {
+      ghostCurve = lastData.map(function(d) { return d.spl; });
+      $('compareBtn').classList.add('active');
+      $('ghostLegend').classList.remove('hidden');
+    }
+    drawCanvas();
+  });
+
+  $('autoTuneBtn').addEventListener('click', function() {
+    var p = getEffectiveParams();
+    if (mode === 'sealed') {
+      var alpha = Math.pow(0.707 / p.Qts, 2) - 1;
+      $('vbSlider').value = Math.max(10, Math.min(400, Math.round(p.Vas / Math.max(0.2, alpha))));
+    } else {
+      var vb = Math.max(15, Math.min(400, Math.round(p.Vas * 1.15)));
+      var fb = Math.max(18, Math.min(80, Math.round(p.Fs * 0.95)));
+      $('vbSlider').value = vb;
+      $('fbSlider').value = fb;
+      if (mode === 'pr') {
+        var prN = Math.max(1, parseInt($('prN').value, 10) || 2);
+        var omegaB = 2 * Math.PI * fb;
+        var sdPrM2 = (parseFloat($('prSd').value) || 510) * 1e-4 * prN;
+        var vasPrM3 = (parseFloat($('prVas').value) || 45) * 1e-3 * prN;
+        var vbM3 = vb * 1e-3;
+        var cmsTotal = 1 / ((1.2 * 343 * 343 * sdPrM2 * sdPrM2) * (1 / vbM3 + 1 / vasPrM3));
+        var mmsReq = (1 / (omegaB * omegaB * cmsTotal)) * 1000 / prN;
+        $('prMms').value = Math.max(20, Math.round(mmsReq));
+      }
+    }
+    update();
+  });
+
+  function getEffectiveParams() {
+    var Fs = Math.max(10, parseFloat($('Fs').value) || 32);
+    var Qts = Math.max(0.1, parseFloat($('Qts').value) || 0.42);
+    var Vas = Math.max(1, parseFloat($('Vas').value) || 45);
+    var Qes = Math.max(0.1, parseFloat($('Qes').value) || 0.46);
+    var Qms = Math.max(0.5, parseFloat($('Qms').value) || 4.8);
+    var Sd = Math.max(10, parseFloat($('Sd').value) || 510);
+    var Xmax = Math.max(1, parseFloat($('Xmax').value) || 14);
+    var Re = Math.max(0.2, parseFloat($('Re').value) || 3.2);
+    var Pe = Math.max(10, parseFloat($('Pe').value) || 600);
+    var Le = Math.max(0, parseFloat($('Le').value) || 1.8);
+    var Bl = Math.max(1, parseFloat($('Bl').value) || 15.5);
+    var Mms = Math.max(5, parseFloat($('Mms').value) || 180);
+
+    var count = parseInt($('drvCount').value, 10) || 2;
+    var wiring = $('wiring').value;
+
+    var effSd = Sd * count;
+    var effVas = Vas * count;
+    var effPe = Pe * count;
+
+    var effRe = Re;
+    var effLe = Le;
+    if (count === 2) {
+      if (wiring === 'parallel') { effRe = Re / 2; effLe = Le / 2; }
+      else { effRe = Re * 2; effLe = Le * 2; }
+    } else {
+      if (wiring === 'parallel') { effRe = Re / 4; effLe = Le / 4; }
+      else if (wiring === 'series') { effRe = Re * 4; effLe = Le * 4; }
+    }
+
+    return { Fs:Fs, Qts:Qts, Vas:effVas, Qes:Qes, Qms:Qms, Sd:effSd, Xmax:Xmax, Re:effRe, Pe:effPe, Le:effLe, Bl:Bl, Mms:Mms * count, count:count };
+  }
+
+  function getEnvGain(f) {
+    if (env === 'car' && f < 65) return 12 * (Math.log(65 / f) / Math.LN2) * 0.75;
+    if (env === 'room' && f < 80) return 6 * (Math.log(80 / f) / Math.LN2) * 0.6;
+    return 0;
+  }
+
+  function hypot2(a, b) { return Math.sqrt(a * a + b * b); }
+
+  function update() {
+    var Vb = parseFloat($('vbSlider').value);
+    var Fb = parseFloat($('fbSlider').value);
+    var Pwr = parseFloat($('pwrSlider').value);
+    $('vbVal').textContent = Vb + ' л';
+    $('fbVal').textContent = Fb + ' Гц';
+    $('pwrVal').textContent = Pwr + ' Вт';
+
+    var p = getEffectiveParams();
+    $('sumVasSd').textContent = p.Vas.toFixed(0) + ' л / ' + p.Sd.toFixed(0) + ' см²';
+    $('sumRePe').textContent = p.Re.toFixed(2) + ' Ом / ' + p.Pe + ' Вт';
+
+    var actualFb = Fb;
+    if (mode === 'sealed') {
+      var fc = p.Fs * Math.sqrt(1 + p.Vas / Vb);
+      var qtc = p.Qts * Math.sqrt(1 + p.Vas / Vb);
+      $('sumTune').textContent = 'Fc: ' + fc.toFixed(1) + ' Гц (Qtc ' + qtc.toFixed(2) + ')';
+    } else if (mode === 'ported') {
+      var nPorts = Math.max(1, parseInt($('portN').value, 10) || 1);
+      var areaCm2 = 100;
+      var endCorrFactor = 0.732;
+      if ($('portType').value === 'slot') {
+        var w = (parseFloat($('portW').value) || 320) / 10;
+        var h = (parseFloat($('portH').value) || 45) / 10;
+        areaCm2 = w * h * nPorts;
+        endCorrFactor = 0.85;
+      } else {
+        var d = (parseFloat($('portD').value) || 160) / 10;
+        areaCm2 = Math.PI * Math.pow(d / 2, 2) * nPorts;
+      }
+      var rEq = Math.sqrt((areaCm2 / nPorts) / Math.PI);
+      var lenCm = (23562.5 * areaCm2) / (Vb * Fb * Fb) - (endCorrFactor * 2 * rEq);
+      $('sumTune').textContent = Fb + ' Гц • Длина: ' + Math.max(2, lenCm).toFixed(1) + ' см';
+    } else if (mode === 'pr') {
+      var prN = Math.max(1, parseInt($('prN').value, 10) || 2);
+      var prSd = (parseFloat($('prSd').value) || 510) * 1e-4 * prN;
+      var prMms = ((parseFloat($('prMms').value) || 320) * 1e-3) * prN;
+      var prVas = (parseFloat($('prVas').value) || 45) * 1e-3 * prN;
+      var vbM3 = Vb * 1e-3;
+      var cmsTotal = 1 / ((1.2 * 343 * 343 * prSd * prSd) * (1 / vbM3 + 1 / prVas));
+      actualFb = 1 / (2 * Math.PI * Math.sqrt(prMms * cmsTotal));
+      $('sumTune').textContent = 'ПР (' + prN + ' шт) Fb: ' + actualFb.toFixed(1) + ' Гц';
+    }
+
+    var c = 343, rho = 1.2;
+    var sdM2 = p.Sd * 1e-4;
+    var vasM3 = p.Vas * 1e-3;
+    var vbM3 = Vb * 1e-3;
+    var alpha = vasM3 / vbM3;
+    var ws = 2 * Math.PI * p.Fs;
+    var h = actualFb / p.Fs;
+    var ql = 7.0;
+
+    var eta0 = (4 * Math.PI * Math.PI * Math.pow(p.Fs, 3) * vasM3) / (Math.pow(c, 3) * p.Qes);
+    var spl1W = 112.1 + 10 * (Math.log(Math.max(1e-7, eta0)) / Math.LN10);
+    var volt = Math.sqrt(Pwr * p.Re);
+    var gainDrive = 20 * (Math.log(volt / 2.83) / Math.LN10);
+
+    lastData = [];
+    var prevPhase = 0;
+    var f3 = null;
+    var maxSpl = 0;
+    var maxConeMm = 0;
+    var refSpl100 = 0;
+
+    for (var f = 10; f <= 300; f++) {
+      var w = 2 * Math.PI * f;
+      var fn = f / p.Fs;
+      var mag = 0, phase = 0, zMag = p.Re, coneDispMm = 0;
+
+      if (mode === 'sealed') {
+        var fn2 = fn * fn;
+        var denomRe = (1 + alpha) - fn2;
+        var denomIm = fn / p.Qts;
+        var denomMag = hypot2(denomRe, denomIm);
+        mag = fn2 / denomMag;
+        phase = Math.atan2(-denomIm, denomRe) + Math.PI;
+
+        var fc = p.Fs * Math.sqrt(1 + alpha);
+        var qec = p.Qes * Math.sqrt(1 + alpha);
+        var qmc = p.Qms * Math.sqrt(1 + alpha);
+        var fnc = f / fc;
+        var zRes = p.Re * (qmc / qec);
+        var zDenom = hypot2(1, qmc * (fnc - 1 / fnc));
+        var zVoiceCoil = hypot2(p.Re, w * (p.Le * 1e-3));
+        zMag = zVoiceCoil + zRes / zDenom;
+
+        var cms = vasM3 / (rho * c * c * sdM2 * sdM2);
+        var cmsBox = cms / (1 + alpha);
+        var force = (volt / zMag) * Math.sqrt((p.Re * (p.Mms * 1e-3) * ws) / p.Qes);
+        coneDispMm = ((force * cmsBox) / denomMag) * 1000;
+      } else {
+        var A = (h * h) / (p.Qts * ql) + h / p.Qts + 1 / ql;
+        var B = 1 + alpha + (h * h) + h / (p.Qts * ql);
+        var C = h / p.Qts + (h * h) / ql;
+
+        var fn2 = fn * fn;
+        var fn4 = fn2 * fn2;
+        var denomRe = fn4 - B * fn2 + h * h;
+        var denomIm = C * fn - A * fn * fn2;
+        var denomMag = hypot2(denomRe, denomIm);
+
+        mag = fn4 / denomMag;
+        phase = Math.atan2(-denomIm, denomRe);
+
+        var zVoiceCoil = hypot2(p.Re, w * (p.Le * 1e-3));
+        var numIm = fn * (1 - (fn2 / (h * h)));
+        var denRe = (1 + alpha - fn2) * (1 - fn2 / (h * h)) - alpha;
+        var denIm = (fn / p.Qms) * (1 - fn2 / (h * h)) + (fn / ql) * (1 + alpha - fn2);
+        var zMot = p.Re * (p.Qms / p.Qes) * Math.abs(numIm) / Math.max(1e-4, hypot2(denRe, denIm));
+        zMag = zVoiceCoil + zMot;
+
+        var portNotch = hypot2(1 - (fn2 / (h * h)), fn / (h * ql));
+        var cms = vasM3 / (rho * c * c * sdM2 * sdM2);
+        var force = (volt / zMag) * Math.sqrt((p.Re * (p.Mms * 1e-3) * ws) / p.Qes);
+        coneDispMm = ((force * cms * portNotch) / denomMag) * 1000;
+      }
+
+      var spl = spl1W + gainDrive + 20 * (Math.log(Math.max(1e-5, mag)) / Math.LN10) + getEnvGain(f);
+
+      var gd = 0;
+      if (f > 10) {
+        var dPhi = phase - prevPhase;
+        while (dPhi > Math.PI) dPhi -= 2 * Math.PI;
+        while (dPhi < -Math.PI) dPhi += 2 * Math.PI;
+        gd = Math.max(0, Math.min(60, (-dPhi / (2 * Math.PI)) * 1000));
+      }
+      prevPhase = phase;
+
+      if (f === 100) refSpl100 = spl;
+      if (spl > maxSpl) maxSpl = spl;
+      if (f >= 20 && coneDispMm > maxConeMm) maxConeMm = coneDispMm;
+
+      lastData.push({ f:f, spl:spl, gd:gd, z:zMag, cone:coneDispMm });
+    }
+
+    for (var i = 0; i < lastData.length; i++) {
+      if (lastData[i].f <= 100 && lastData[i].spl >= refSpl100 - 3) {
+        f3 = lastData[i].f;
+        break;
+      }
+    }
+
+    $('sumF3').textContent = f3 ? (f3 + ' Гц') : '< 10 Гц';
+    var warn = maxConeMm > p.Xmax ? ' ⚠️' : ' ✅';
+    $('sumMax').textContent = maxSpl.toFixed(1) + ' дБ / ' + maxConeMm.toFixed(1) + ' мм' + warn;
+
+    drawCanvas();
+  }
+
+  function drawCanvas() {
+    var canvas = $('chartCanvas');
+    if (!canvas || !lastData.length) return;
+
+    var W = canvas.clientWidth || 350;
+    var H = 300;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var padL = 40, padR = 38, padT = 16, padB = 26;
+    var gW = W - padL - padR;
+    var gH = H - padT - padB;
+
+    ctx.fillStyle = '#121316';
+    ctx.fillRect(0, 0, W, H);
+
+    var log10 = function(x) { return Math.log(x) / Math.LN10; };
+    var logMin = log10(10);
+    var logMax = log10(300);
+    var fToX = function(f) { return padL + ((log10(f) - logMin) / (logMax - logMin)) * gW; };
+
+    var maxSplVal = 100;
+    for (var i = 0; i < lastData.length; i++) {
+      if (lastData[i].spl > maxSplVal) maxSplVal = lastData[i].spl;
+    }
+    var maxSpl = Math.ceil(maxSplVal / 10) * 10;
+    var minSpl = maxSpl - 50;
+    var splToY = function(v) { return padT + gH - ((Math.max(minSpl, Math.min(maxSpl, v)) - minSpl) / (maxSpl - minSpl)) * gH; };
+
+    var maxRight = 40;
+    var rightToY = function(v) { return padT + gH - (Math.min(maxRight, Math.max(0, v)) / maxRight) * gH; };
+
+    ctx.strokeStyle = '#232730';
+    ctx.lineWidth = 1;
+    ctx.font = '10px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+
+    var freqs = [10, 20, 30, 50, 80, 100, 150, 200, 300];
+    for (var i = 0; i < freqs.length; i++) {
+      var f = freqs[i];
+      var x = fToX(f);
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + gH);
+      ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(String(f), x, H - 8);
+    }
+
+    for (var i = 0; i <= 5; i++) {
+      var y = padT + (gH / 5) * i;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + gW, y);
+      ctx.stroke();
+
+      var splLbl = Math.round(maxSpl - ((maxSpl - minSpl) / 5) * i);
+      var rLbl = Math.round(maxRight - (maxRight / 5) * i);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#00d2ff';
+      ctx.fillText(String(splLbl), padL - 5, y + 3);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(String(rLbl), padL + gW + 5, y + 3);
+    }
+
+    var strokeCurve = function(arr, getY, color, dashed) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 1.8 : 2.4;
+      if (dashed && ctx.setLineDash) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (var i = 0; i < arr.length; i++) {
+        var x = fToX(arr[i].f);
+        var y = getY(arr[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (ghostCurve && ghostCurve.length === lastData.length) {
+      var gArr = lastData.map(function(d, i) { return { f: d.f, spl: ghostCurve[i] }; });
+      strokeCurve(gArr, function(d) { return splToY(d.spl); }, '#64748b', true);
+    }
+
+    strokeCurve(lastData, function(d) { return rightToY(d.z); }, '#ef4444', false);
+    strokeCurve(lastData, function(d) { return rightToY(d.gd); }, '#f59e0b', false);
+    strokeCurve(lastData, function(d) { return splToY(d.spl); }, '#00d2ff', false);
+
+    if (hoverIdx >= 0 && lastData[hoverIdx]) {
+      var d = lastData[hoverIdx];
+      var x = fToX(d.f);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + gH);
+      ctx.stroke();
+    }
+  }
+
+  function handlePointer(e) {
+    if (!lastData.length) return;
+    var canvas = $('chartCanvas');
+    var rect = canvas.getBoundingClientRect();
+    var clientX = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+    var relX = clientX - rect.left;
+    var padL = 40, padR = 38, gW = Math.max(1, rect.width - padL - padR);
+    var norm = Math.max(0, Math.min(1, (relX - padL) / gW));
+    var log10 = function(x) { return Math.log(x) / Math.LN10; };
+    var f = Math.round(Math.pow(10, log10(10) + norm * (log10(300) - log10(10))));
+    hoverIdx = Math.max(0, Math.min(lastData.length - 1, f - 10));
+    var d = lastData[hoverIdx];
+
+    $('tooltip').textContent = d.f + ' Гц | АЧХ: ' + d.spl.toFixed(1) + ' дБ | ГВЗ: ' + d.gd.toFixed(1) + ' мс | Z: ' + d.z.toFixed(1) + ' Ом | Ход: ' + d.cone.toFixed(1) + ' мм';
+    drawCanvas();
+  }
+
+  $('chartCanvas').addEventListener('mousemove', handlePointer);
+  $('chartCanvas').addEventListener('touchstart', handlePointer, { passive: true });
+  $('chartCanvas').addEventListener('touchmove', function(e) { e.preventDefault(); handlePointer(e); }, { passive: false });
+  $('chartCanvas').addEventListener('mouseleave', function() { hoverIdx = -1; drawCanvas(); });
+
+  var inputs = document.querySelectorAll('input, select');
+  for (var i = 0; i < inputs.length; i++) {
+    if (inputs[i].id !== 'presetSelect' && inputs[i].id !== 'reloadFile') {
+      inputs[i].addEventListener('input', update);
+    }
+  }
+
+  window.addEventListener('resize', drawCanvas);
+
+  initPresets();
+  loadPreset(Object.keys(presets)[0]);
+  setTimeout(drawCanvas, 50);
+});
+</script>
+</body>
+</html>
